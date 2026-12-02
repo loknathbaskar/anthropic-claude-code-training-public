@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { canTransition, isCardStatus, validateNewCard } from "./card-rules"
+import {
+  canTransition,
+  isCardStatus,
+  isNearLimit,
+  parseLimit,
+  validateNewCard,
+} from "./card-rules"
 
 const valid = {
   nickname: "Ad spend",
@@ -38,6 +44,25 @@ describe("validateNewCard", () => {
   it("rejects a body that is not an object", () => {
     expect(validateNewCard(null).ok).toBe(false)
     expect(validateNewCard("card").ok).toBe(false)
+  })
+})
+
+describe("spend limit input", () => {
+  it("converts to minor units once", () => {
+    expect(parseLimit("250")).toBe(25000)
+    expect(parseLimit("1,250.50")).toBe(125050)
+  })
+
+  it("refuses a decimal comma instead of reading it as 100 times more", () => {
+    expect(parseLimit("250,00")).toBeNull()
+    expect(parseLimit("abc")).toBeNull()
+  })
+})
+
+describe("isNearLimit", () => {
+  it("turns on only past 80%", () => {
+    expect(isNearLimit(8000, 10000)).toBe(false)
+    expect(isNearLimit(8001, 10000)).toBe(true)
   })
 })
 

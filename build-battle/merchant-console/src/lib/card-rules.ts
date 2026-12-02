@@ -1,5 +1,6 @@
 import { merchantById } from "@/data/merchants"
 import { CardCategory, CardStatus, Currency } from "@/data/types"
+import { parseAmountToMinorUnits } from "./money"
 
 /** Card rules, shared by the server (enforcement) and the form (convenience). */
 
@@ -26,8 +27,24 @@ export function canTransition(from: CardStatus, to: CardStatus): boolean {
   return TRANSITIONS[from].includes(to)
 }
 
+/** Past 80% of the limit. Integer comparison, so no rounding at the edge. */
+export function isNearLimit(spent: number, limit: number): boolean {
+  return spent * 100 > limit * 80
+}
+
 export function isCardStatus(value: unknown): value is CardStatus {
   return typeof value === "string" && Object.hasOwn(TRANSITIONS, value)
+}
+
+/**
+ * The typed limit, in minor units. The shared parser drops commas, which would
+ * read "250,00" as 25,000.00, so only thousands separators are let through.
+ */
+export function parseLimit(input: string): number | null {
+  const text = input.trim()
+  if (text.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(text))
+    return null
+  return parseAmountToMinorUnits(text)
 }
 
 export interface NewCard {
