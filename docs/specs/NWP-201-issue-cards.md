@@ -2,7 +2,7 @@
 
 **Ticket:** [NWP-201](../tickets/NWP-201.md)
 **Author:** Loknath, with Claude Code
-**Status:** building
+**Status:** built
 
 ## Problem
 
@@ -43,11 +43,13 @@ Rules are pure functions in `lib/` (number generation, validation, transitions).
 | `data/types.ts` | change | `Card` and related types |
 | `lib/card-number.ts` (+test) | add | `4242` + Luhn |
 | `lib/card-rules.ts` (+test) | add | Validation and state machine |
-| `data/cards.ts`, `data/store.ts` | add / change | Create, list, status changes, seed cards |
+| `data/cards.ts`, `data/store.ts` | add / change | Create, list, status changes |
+| `data/seed-cards.ts` | add | Three fixed cards, one above 80% spent, one frozen |
 | `app/api/cards/route.ts`, `app/api/cards/[id]/route.ts` (+test) | add | Issue, list, read, change status |
 | `app/cards/**` | add | List, issue drawer, detail, empty/error/not-found |
 | `components/ui/cards/**` | add | Status badge and status actions |
 | `app/siteConfig.ts`, `AppSidebar.tsx` | change | Navigation |
+| `components/Drawer.tsx` | change | Accessible name on the close button |
 
 ## Plan
 

@@ -32,11 +32,20 @@ import {
 } from "@/lib/card-rules"
 import { formatMoney } from "@/lib/money"
 import { useRouter } from "next/navigation"
-import { FormEvent, useState } from "react"
+import { FormEvent, useRef, useState } from "react"
 
 export function IssueCard() {
+  const [open, setOpen] = useState(false)
+  // Closing mid-request would create a card whose number nobody ever sees.
+  const sending = useRef(false)
+
   return (
-    <Drawer>
+    <Drawer
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !sending.current) setOpen(next)
+      }}
+    >
       <DrawerTrigger asChild>
         <Button className="w-full py-1.5 sm:w-fit">Issue card</Button>
       </DrawerTrigger>
@@ -49,13 +58,13 @@ export function IssueCard() {
           </DrawerDescription>
         </DrawerHeader>
         {/* Unmounts on close, which discards the form and the number. */}
-        <IssueForm />
+        <IssueForm sending={sending} />
       </DrawerContent>
     </Drawer>
   )
 }
 
-function IssueForm() {
+function IssueForm({ sending: inFlight }: { sending: { current: boolean } }) {
   const router = useRouter()
   const [nickname, setNickname] = useState("")
   const [merchantId, setMerchantId] = useState("")
@@ -91,6 +100,7 @@ function IssueForm() {
       setError(checked.error)
       return
     }
+    inFlight.current = true
     setSending(true)
     setError(null)
     try {
@@ -102,13 +112,17 @@ function IssueForm() {
         },
         body: JSON.stringify(input),
       })
-      const body = await response.json()
-      if (response.ok) setNumber(body.number)
-      else setError(body.error)
+      const body = await response.json().catch(() => null)
+      if (response.ok && body?.number) setNumber(body.number)
+      else
+        setError(
+          body?.error ?? "The server failed. Check the list before retrying.",
+        )
       router.refresh()
     } catch {
       setError("Could not reach the server. Check the list before retrying.")
     } finally {
+      inFlight.current = false
       setSending(false)
     }
   }

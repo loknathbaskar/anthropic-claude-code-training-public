@@ -37,11 +37,12 @@ export function isCardStatus(value: unknown): value is CardStatus {
 }
 
 /**
- * The typed limit, in minor units. The shared parser drops commas, which would
- * read "250,00" as 25,000.00, so only thousands separators are let through.
+ * The typed limit, in minor units. The shared parser drops commas and spaces,
+ * which would read "250,00" or "250 00" as 25,000.00.
  */
 export function parseLimit(input: string): number | null {
   const text = input.trim()
+  if (/\s/.test(text)) return null
   if (text.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(text))
     return null
   return parseAmountToMinorUnits(text)
@@ -69,7 +70,7 @@ export function validateNewCard(input: unknown): Result {
   if (name.length > MAX_NICKNAME)
     return fail(`Keep the nickname under ${MAX_NICKNAME} characters.`)
   // A pasted card number must never end up stored as a label.
-  if (/\d{12,}/.test(name.replace(/[\s-]/g, "")))
+  if (/\d{12,}/.test(name.replace(/[\s\p{P}\p{S}]/gu, "")))
     return fail("A nickname cannot contain a card number.")
   if (typeof merchantId !== "string" || !merchantById(merchantId))
     return fail("Choose a merchant.")

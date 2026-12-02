@@ -36,6 +36,7 @@ describe("validateNewCard", () => {
     ["other currency", { currency: "JPY" }],
     ["blank nickname", { nickname: "   " }],
     ["card number as nickname", { nickname: "4242 4242 4242 4242" }],
+    ["dotted card number as nickname", { nickname: "4242.4242_4242/4242" }],
     ["unknown category", { category: "casino" }],
   ])("rejects %s", (_, change) => {
     expect(validateNewCard({ ...valid, ...change }).ok).toBe(false)
@@ -55,6 +56,7 @@ describe("spend limit input", () => {
 
   it("refuses a decimal comma instead of reading it as 100 times more", () => {
     expect(parseLimit("250,00")).toBeNull()
+    expect(parseLimit("250 00")).toBeNull()
     expect(parseLimit("abc")).toBeNull()
   })
 })
