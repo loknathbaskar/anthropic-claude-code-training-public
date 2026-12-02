@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { Payment } from "@/data/types"
-import { EXPORT_COLUMNS, exportFilename, toCsv } from "./csv"
+import {
+  DEFAULT_EXPORT_COLUMNS,
+  EXPORT_COLUMNS,
+  exportFilename,
+  parseExportColumns,
+  toCsv,
+} from "./csv"
 
 /**
  * The export is the file ops hands to a merchant, so a broken cell is a
@@ -76,10 +82,49 @@ describe("toCsv", () => {
   })
 })
 
+describe("column selection", () => {
+  it("serializes a subset in the requested order, not the canonical one", () => {
+    const columns = parseExportColumns("currency,amount,id")!
+    expect(toCsv([payment], columns)).toBe(
+      ["currency,amount,id", "USD,$250.00,pay_0001"].join("\n"),
+    )
+  })
+
+  it("excludes the card last four when no columns are requested", () => {
+    const columns = parseExportColumns(null)!
+    expect(columns).toEqual(DEFAULT_EXPORT_COLUMNS)
+    expect(columns).toHaveLength(EXPORT_COLUMNS.length - 1)
+    expect(columns).not.toContain("last4")
+    expect(toCsv([payment], columns)).not.toContain("4242")
+  })
+
+  it("rejects an empty selection rather than producing an empty file", () => {
+    expect(parseExportColumns("")).toBeNull()
+  })
+
+  it("rejects the whole selection if any name is unknown", () => {
+    expect(parseExportColumns("id,card_number")).toBeNull()
+  })
+})
+
 describe("exportFilename", () => {
+  const date = new Date("2026-08-13T12:00:00.000Z")
+
+  it("names the status and flags other filters without echoing them", () => {
+    expect(exportFilename(date, { status: "disputed" })).toBe(
+      "payments-disputed-2026-08-13.csv",
+    )
+    expect(exportFilename(date, { status: "all", search: '../"x' })).toBe(
+      "payments-filtered-2026-08-13.csv",
+    )
+    expect(
+      exportFilename(date, { status: "disputed", merchantId: "mch_01" }),
+    ).toBe("payments-disputed-filtered-2026-08-13.csv")
+  })
+
   it("stamps the UTC date, so two exports on the same day collide by design", () => {
     expect(exportFilename(new Date("2026-03-14T23:00:00.000Z"))).toBe(
-      "payments-2026-03-14.csv",
+      "payments-all-2026-03-14.csv",
     )
   })
 })
