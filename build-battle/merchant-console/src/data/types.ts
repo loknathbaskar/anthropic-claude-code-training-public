@@ -82,3 +82,34 @@ export interface PaymentFilters {
   sort?: "createdAt" | "amount"
   direction?: "asc" | "desc"
 }
+
+export type CardStatus = "active" | "frozen" | "cancelled"
+
+export type CardCategory =
+  | "any"
+  | "software"
+  | "advertising"
+  | "contractor_tools"
+
+/**
+ * A virtual card. There is deliberately no field for the full number: it
+ * exists only in the response that creates the card.
+ */
+export interface Card {
+  id: string
+  nickname: string
+  merchantId: string
+  /** Integer minor units. */
+  spendLimit: number
+  /** Integer minor units, same currency as the limit. */
+  spent: number
+  currency: Currency
+  category: CardCategory
+  status: CardStatus
+  last4: string
+  /** Opaque handle for the generated number. */
+  reference: string
+  createdAt: string
+  /** Every status the card has had, oldest first. */
+  history: { status: CardStatus; at: string }[]
+}
